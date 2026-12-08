@@ -10,14 +10,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class RecordatoriosViewModel(
-    application: Application
+    application: Application,
+    usuarioId: String
 ) : AndroidViewModel(application) {
 
     private val repositorio: IRecordatorioRepository =
         RecordatorioRepository(
-            RecordatoriosDatabase
-                .obtenerInstancia(application)
-                .recordatorioDao()
+            dao = RecordatoriosDatabase
+                .obtenerInstancia(application, usuarioId)
+                .recordatorioDao(),
+            firestore = RecordatorioFirestoreService(usuarioId)
         )
 
     private val _estado =

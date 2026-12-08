@@ -16,22 +16,21 @@ abstract class RecordatoriosDatabase : RoomDatabase() {
 
     companion object {
 
-        @Volatile
-        private var INSTANCE: RecordatoriosDatabase? = null
+        private val instancias =
+            mutableMapOf<String, RecordatoriosDatabase>()
 
         fun obtenerInstancia(
-            context: Context
+            context: Context,
+            usuarioId: String
         ): RecordatoriosDatabase {
-            return INSTANCE ?: synchronized(this) {
-
-                val instancia = Room.databaseBuilder(
-                    context.applicationContext,
-                    RecordatoriosDatabase::class.java,
-                    "recordatorios_db"
-                ).build()
-
-                INSTANCE = instancia
-                instancia
+            return synchronized(this) {
+                instancias.getOrPut(usuarioId) {
+                    Room.databaseBuilder(
+                        context.applicationContext,
+                        RecordatoriosDatabase::class.java,
+                        "recordatorios_db_$usuarioId"
+                    ).build()
+                }
             }
         }
     }

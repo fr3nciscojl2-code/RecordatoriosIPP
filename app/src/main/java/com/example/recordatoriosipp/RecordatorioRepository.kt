@@ -24,8 +24,7 @@ interface IRecordatorioRepository {
 
 class RecordatorioRepository(
     private val dao: RecordatorioDao,
-    private val api: RecordatorioApiService =
-        RecordatorioApiSimulada
+    private val firestore: RecordatorioFirestoreService
 ) : IRecordatorioRepository {
 
     private val mutex = Mutex()
@@ -80,37 +79,38 @@ class RecordatorioRepository(
 
     override suspend fun sincronizar() {
         mutex.withLock {
+
             val pendientes = dao.obtenerPendientes()
 
-            for (local in pendientes) {
-                val respuesta = api.guardarRecordatorio(
-                    local.id,
-                    local.toDto()
-                )
+            val remotosIniciales =
+                firestore.obtenerRecordatorios()
+                    .associateBy { it.id }
 
-                if (!respuesta.isSuccessful) {
-                    throw IllegalStateException(
-                        "Error al enviar recordatorio"
+            for (local in pendientes) {
+
+                val remoto = remotosIniciales[local.id]
+
+                if (remoto != null &&
+                    remoto.actualizadoEn > local.actualizadoEn
+                ) {
+                    dao.insertar(remoto.toEntity())
+                } else {
+
+                    firestore.guardarRecordatorio(
+                        local.toDto()
+                    )
+
+                    dao.marcarSincronizado(
+                        local.id,
+                        local.actualizadoEn
                     )
                 }
-
-                dao.marcarSincronizado(
-                    local.id,
-                    local.actualizadoEn
-                )
             }
 
-            val respuesta = api.obtenerRecordatorios()
-
-            if (!respuesta.isSuccessful) {
-                throw IllegalStateException(
-                    "Error al descargar recordatorios"
-                )
-            }
-
-            val remotos = respuesta.body().orEmpty()
+            val remotos = firestore.obtenerRecordatorios()
 
             for (remoto in remotos) {
+
                 val local =
                     dao.obtenerPorIdIncluyendoEliminados(
                         remoto.id

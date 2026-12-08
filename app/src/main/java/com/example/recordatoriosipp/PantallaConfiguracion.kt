@@ -1,6 +1,8 @@
 package com.example.recordatoriosipp
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,7 +15,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun PantallaConfiguracion(
     viewModel: PreferenciasViewModel,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    correoUsuario: String,
+    onCerrarSesion: () -> Unit
 ) {
     val preferencias by
     viewModel.preferencias.collectAsStateWithLifecycle()
@@ -35,7 +39,8 @@ fun PantallaConfiguracion(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
 
@@ -111,6 +116,31 @@ fun PantallaConfiguracion(
                     }
                 )
                 Text("Por prioridad")
+            }
+
+            HorizontalDivider()
+
+            Text(
+                "Mi cuenta",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Text("Sesión iniciada como:")
+
+            Text(
+                text = correoUsuario,
+                style = MaterialTheme.typography.bodyLarge
+            )
+
+            Button(
+                onClick = onCerrarSesion,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            ) {
+                Text("Cerrar sesión")
             }
         }
     }
